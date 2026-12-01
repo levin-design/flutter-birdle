@@ -57,7 +57,11 @@ class Tile extends StatelessWidget {
   }
 }
 
-class GamePage extends StatelessWidget {
+// 将GamePage从无状态组件转化为有状态组件，执行以下步骤：
+// 1.将继承从Statelesswidget改为 StatefulWidget
+// 2.创建一个名为 _GamePageSate 的新类，它将持有可变状态和build方法，并将所有的实例化属性迁移到状态对象中
+// 3.GamePage中实现createState方法，并使用该方法返回_GamePageState
+class GamePage extends StatefulWidget {
   GamePage({super.key});
 
   final Game _game = Game();

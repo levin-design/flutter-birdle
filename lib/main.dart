@@ -19,7 +19,7 @@ class MainApp extends StatelessWidget {
             child: Text('Birdle'),
           ),
         ),
-        body: Center(child: GamePage()),
+        body: const Center(child: GamePage()),
       ),
     );
   }
@@ -33,7 +33,9 @@ class Tile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return AnimatedContainer(
+      duration: Duration(milliseconds: 500),
+      curve: Curves.bounceIn,
       width: 60.0,
       height: 60.0,
       decoration: BoxDecoration(
@@ -45,7 +47,6 @@ class Tile extends StatelessWidget {
           _ => Colors.white,
         },
       ),
-      isAntiAlias: true,
       child: Center(
         // 居中显示字母
         child: Text(
@@ -62,7 +63,7 @@ class Tile extends StatelessWidget {
 // 2.创建一个名为 _GamePageSate 的新类，它将持有可变状态和build方法，并将所有的实例化属性迁移到状态对象中
 // 3.GamePage中实现createState方法，并使用该方法返回_GamePageState
 class GamePage extends StatefulWidget {
-  GamePage({super.key});
+  const GamePage({super.key});
 
   @override
   State<GamePage> createState() => _GamePageState();
@@ -98,6 +99,13 @@ class _GamePageState extends State<GamePage> {
             // 为了实现这个功能，请更新回调函数 传递给 GuessInput，这个函数需要调用setState，setState需要去执行确定用户是否猜测正确的逻辑。
             // 这里的游戏逻辑被抽象到了game.dart
             onSubmitGuess: (String guess) {
+              if (guess.length != 5 || !_game.isLegalGuess(guess)) {
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(const SnackBar(content: Text('请输入词库中的 5 字母单词')));
+                return;
+              }
+
               setState(() {
                 // 传递一个函数
                 _game.guess(guess);
@@ -110,14 +118,7 @@ class _GamePageState extends State<GamePage> {
   }
 }
 
-/* 当 <b0></b0> 在调用 <b1></b1> 后重新构建时，
-                           它的所有子组件也会一并重新构建。
-                            由于 <b2></b2> 最初是作为 <b3></b3> 创建的，
-                            它的 <b4></b4> 和 <b5></b5> 被直接存储在组件类中。
-                            由于每次重新构建都会创建一个新的组件实例，这些控制器
-                            每次都会被重新创建，导致文本输入框失去焦点，
-                            并留下未被使用的控制器而没有得到妥善释放。
-*/
+// 将guessInput改为状态组件
 class GuessInput extends StatefulWidget {
   const GuessInput({super.key, required this.onSubmitGuess});
 
@@ -127,10 +128,12 @@ class GuessInput extends StatefulWidget {
   State<GuessInput> createState() => _GuessInputState();
 }
 
+// 创建一个配套的状态类
 class _GuessInputState extends State<GuessInput> {
   final TextEditingController _textEditingController = TextEditingController();
   final FocusNode _focusNode = FocusNode();
 
+  // 实现dispose()创建状态
   @override
   void dispose() {
     _textEditingController.dispose();
@@ -138,65 +141,7 @@ class _GuessInputState extends State<GuessInput> {
     super.dispose();
   }
 
-  void _onSubmit() {
-    widget.onSubmitGuess(_textEditingController.text.trim());
-    _textEditingController.clear();
-    _focusNode.requestFocus();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: TextField(
-              maxLength: 5,
-              focusNode: _focusNode,
-              autofocus: true,
-              decoration: const InputDecoration(
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(35)),
-                ),
-              ),
-              controller: _textEditingController,
-              onSubmitted: (input) {
-                _onSubmit();
-              },
-            ),
-          ),
-        ),
-        IconButton(
-          padding: EdgeInsets.zero,
-          icon: const Icon(Icons.arrow_circle_up),
-          onPressed: _onSubmit,
-        ),
-      ],
-    );
-  }
-}
-
-class GuessInput extends StatefulWidget {
-  const GuessInput({super.key, required this.onSubmitGuess});
-
-  final void Function(String) onSubmitGuess;
-
-  @override
-  State<GuessInput> createState() => _GuessInputState();
-}
-
-class _GuessInputState extends State<GuessInput> {
-  final TextEditingController _textEditingController = TextEditingController();
-  final FocusNode _focusNode = FocusNode();
-
-  @override
-  void dispose() {
-    _textEditingController.dispose();
-    _focusNode.dispose();
-    super.dispose();
-  }
-
+  //
   void _onSubmit() {
     widget.onSubmitGuess(_textEditingController.text.trim());
     _textEditingController.clear();
